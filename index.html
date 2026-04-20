@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Jorge's Private Pilot Oral Quiz</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: #131c2e;
+    --card2: #1a2540;
+    --text: #eaf0ff;
+    --muted: #8aa0c2;
+    --accent: #4cc9f0;
+    --good: #23c552;
+    --bad: #f04438;
+    --tip: #f5b700;
+    --border: #243152;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    overscroll-behavior-y: contain;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .app {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom);
+    padding-top: 14px;
+    padding-bottom: 24px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  header h1 {
+    font-size: 17px; margin: 0;
+    color: var(--accent); letter-spacing: 0.3px;
+  }
+  .stats {
+    font-size: 12px; color: var(--muted);
+    text-align: right;
+  }
+  .stats b { color: var(--text); }
+  .progress {
+    height: 6px; background: var(--card); border-radius: 999px;
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .progress > span {
+    display: block; height: 100%;
+    background: linear-gradient(90deg, #4cc9f0, #23c552);
+    transition: width .35s ease;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.25);
+  }
+  .qmeta {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    font-size: 12px; color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .pill {
+    padding: 2px 8px; border-radius: 999px;
+    background: var(--card2); border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .question {
+    font-size: 17px; font-weight: 600;
+    margin: 6px 0 14px;
+  }
+  .options {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .opt {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    min-height: 48px;
+    line-height: 1.35;
+    transition: background .12s ease, border-color .12s ease, transform .08s;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .opt:active { transform: scale(.99); }
+  .opt .letter {
+    font-weight: 700; color: var(--accent); flex: 0 0 auto;
+    width: 22px;
+  }
+  .opt:hover { background: #21304f; }
+  .opt.correct {
+    background: rgba(35,197,82,.18);
+    border-color: var(--good);
+  }
+  .opt.correct .letter { color: var(--good); }
+  .opt.wrong {
+    background: rgba(240,68,56,.18);
+    border-color: var(--bad);
+  }
+  .opt.wrong .letter { color: var(--bad); }
+  .opt.disabled { cursor: default; opacity: .85; }
+  .opt.disabled:hover { background: var(--card2); }
+  .opt.disabled.correct:hover { background: rgba(35,197,82,.18); }
+  .opt.disabled.wrong:hover { background: rgba(240,68,56,.18); }
+
+  .feedback {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--card2);
+    font-size: 14px;
+    border-left: 4px solid var(--accent);
+    animation: fade .25s ease;
+  }
+  .feedback.tip {
+    border-left-color: var(--tip);
+    background: rgba(245,183,0,.08);
+  }
+  .feedback b { color: var(--tip); }
+  .feedback.correct-msg {
+    border-left-color: var(--good);
+    background: rgba(35,197,82,.08);
+  }
+  .feedback.correct-msg b { color: var(--good); }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .next-btn {
+    margin-top: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px;
+    border: none; border-radius: 12px;
+    font-size: 16px; font-weight: 600;
+    color: white;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform .08s;
+  }
+  .next-btn:active { transform: scale(.98); }
+
+  .footer {
+    margin-top: auto;
+    padding-top: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .reset {
+    margin-top: 8px;
+    background: none; border: none; color: var(--muted);
+    font-size: 12px; text-decoration: underline;
+    cursor: pointer; min-height: 0; padding: 4px;
+  }
+  .mode-toggle {
+    display: flex; gap: 6px; margin-bottom: 10px;
+    background: var(--card); padding: 4px;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .mode-toggle button {
+    flex: 1; min-height: 36px; font-size: 12px;
+    background: transparent; color: var(--muted);
+    border-radius: 7px; padding: 6px;
+    border: none; cursor: pointer; font-weight: 600;
+  }
+  .mode-toggle button.active { background: var(--accent); color: #0b1220; }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+/* ---------- QUESTION BANK (multiple choice) ----------
+   For each question:
+     correct: full answer text (shown as the right option)
+     distractors: 3 plausible wrong answers
+*/
+const QUESTIONS = [
+
+  // ======= MEDICAL & PILOT QUALIFICATIONS =======
+  { id: 1, topic: "Medical", page: 24,
+    q: "When must you carry an active medical certificate (or BasicMed qualification) and a photo ID?",
+    correct: "When acting as PIC or as a required flightcrew member of any aircraft other than a balloon or glider.",
+    distractors: [
+      "Only when carrying paying passengers.",
+      "Only when flying outside controlled airspace.",
+      "Only when flying at night or in IMC."
+    ],
+    tip: "Anytime you fly as PIC you need a medical OR BasicMed PLUS a photo ID. Balloons and gliders are the only exceptions."
+  },
+  { id: 11, topic: "Medical", page: 25,
+    q: "How long is a 1st-class medical certificate valid for ATP operations?",
+    correct: "12 calendar months if under 40, 6 calendar months if 40 or older.",
+    distractors: [
+      "12 calendar months regardless of age.",
+      "6 calendar months regardless of age.",
+      "24 calendar months for any pilot."
+    ],
+    tip: "<b>1st class = 12 mo (under 40), 6 mo (40+).</b> Then it downgrades to 2nd then 3rd class."
+  },
+  { id: 12, topic: "Medical", page: 25,
+    q: "How long is a 2nd-class medical certificate valid for commercial operations?",
+    correct: "12 calendar months for any age.",
+    distractors: [
+      "6 calendar months for any age.",
+      "24 calendar months under age 40, 12 months at 40+.",
+      "60 calendar months under age 40."
+    ],
+    tip: "2nd class = 12 months for commercial, then steps down to 3rd class (24 mo under 40, 12 mo at 40+)."
+  },
+  { id: 17, topic: "Medical", page: 26,
+    q: "Which of the following is a limitation of flying under BasicMed?",
+    correct: "Max 6,000 lb takeoff weight, max 6 occupants, max 5 passengers, ≤18,000 ft MSL, ≤250 KIAS, no compensation/hire.",
+    distractors: [
+      "Max 12,500 lb takeoff weight, ≤25,000 ft MSL, no passengers.",
+      "Limited to single-engine aircraft only, day VFR only.",
+      "Limited to within 50 NM of departure airport."
+    ],
+    tip: "<b>BasicMed limits — 6/6/5/18/250:</b> 6,000 lb, 6 seats, 5 pax, 18,000 ft, 250 KIAS."
+  },
+  { id: 23, topic: "Flight Review", page: 26,
+    q: "What is required for a flight review?",
+    correct: "At least 1 hour of ground training and 1 hour of flight training every 24 calendar months from an authorized instructor.",
+    distractors: [
+      "A written exam and 3 hours of flight time every 12 months.",
+      "2 hours of flight training every 12 calendar months.",
+      "An FAA examiner checkride every 24 months."
+    ],
+    tip: "<b>1-1-24:</b> 1 hour ground + 1 hour flight, every 24 months. Logbook endorsement, no pass/fail."
+  },
+  { id: 24, topic: "Flight Review", page: 26,
+    q: "When do you need to complete a flight review to remain legal as PIC?",
+    correct: "Within the preceding 24 calendar months — or complete a WINGS phase or any new checkride to reset the clock.",
+    distractors: [
+      "Every 12 calendar months without exception.",
+      "Within 6 calendar months of your medical exam.",
+      "Only if you haven't logged at least 100 hours in the past year."
+    ],
+    tip: "Every 24 calendar months. WINGS phase or any new checkride resets the clock."
+  },
+
+  // ======= AIRWORTHINESS =======
+  { id: 37, topic: "Airworthiness", page: 28,
+    q: "What's required to act as PIC of a complex, high-performance, or tailwheel aircraft?",
+    correct: "A one-time logbook endorsement from an authorized instructor for each category (per 14 CFR 61.31).",
+    distractors: [
+      "An additional FAA written exam for each category.",
+      "A type rating issued by the FAA.",
+      "A second-class medical certificate."
+    ],
+    tip: "<b>Endorsements stack:</b> Complex (gear+flaps+prop), High-perf (>200 HP), Tailwheel — each is a one-time endorsement."
+  },
+  { id: 39, topic: "Airworthiness", page: 28,
+    q: "Which set of documents must be on board to prove the aircraft is airworthy?",
+    correct: "ARROW: Airworthiness cert, Registration, Radio license (intl only), Operating limitations (POH/AFM), Weight & balance.",
+    distractors: [
+      "Pilot's medical, pilot's certificate, logbook, and insurance card.",
+      "Maintenance logs and a current sectional chart.",
+      "Type certificate, supplemental type certificates, and Form 337s."
+    ],
+    tip: "<b>ARROW</b> = Airworthiness, Registration, Radio license (intl only), Operating limits, Weight & balance."
+  },
+  { id: 41, topic: "Airworthiness", page: 28,
+    q: "Which mnemonic covers the inspections an aircraft needs to be airworthy?",
+    correct: "AV1ATE — Annual (12 mo), VOR (30 days, IFR), 100-hr (if for hire), Altimeter/static (24 mo, IFR), Transponder (24 mo), ELT (12 mo).",
+    distractors: [
+      "ARROW — Airworthiness, Registration, Radio, Operating limits, Weight & balance.",
+      "PAVE — Pilot, Aircraft, Environment, External pressures.",
+      "IMSAFE — Illness, Medication, Stress, Alcohol, Fatigue, Eating."
+    ],
+    tip: "<b>AV1ATE:</b> Annual / VOR-30d / 100hr / Altimeter-24mo / Transponder-24mo / ELT-12mo."
+  },
+  { id: 48, topic: "Airworthiness", page: 29,
+    q: "What maintenance records is the owner required to keep?",
+    correct: "Maintenance and alterations, life-limited part status, time since overhaul, current inspection status, AD compliance, and Form 337s for major alterations.",
+    distractors: [
+      "Only the most recent annual inspection sticker.",
+      "Only AD compliance and the registration certificate.",
+      "Only the last 12 months of maintenance entries."
+    ],
+    tip: "Owner keeps: maintenance, life-limited parts, overhauls, inspections, ADs, and Form 337s for major alterations."
+  },
+
+  // ======= EQUIPMENT =======
+  { id: 50, topic: "Equipment", page: 30,
+    q: "Which mnemonic lists the required equipment for day VFR (FAR 91.205b)?",
+    correct: "ATOMATOFLAMES — Airspeed, Tachometer, Oil pressure, Manifold pressure, Altimeter, Temperature gauge, Oil temp, Fuel gauge, Landing gear pos, Anti-collision, Magnetic compass, ELT, Seat belts.",
+    distractors: [
+      "GRABCARD — GPS, Radios, Altimeter, Ball, Clock, Attitude, Rate-of-turn, DG.",
+      "FLAPS — Fuses, Landing light, Anti-collision, Position lights, Source of power.",
+      "ARROW — Airworthiness, Registration, Radio, Operating limits, W&B."
+    ],
+    tip: "<b>A TOMATO FLAMES</b> for day VFR. Add FLAPS for night."
+  },
+  { id: 51, topic: "Equipment", page: 30,
+    q: "What additional equipment is required for night VFR (beyond day VFR)?",
+    correct: "FLAPS — Fuses (spare set), Landing light (if for hire), Anti-collision lights, Position lights, Source of electrical power.",
+    distractors: [
+      "GRABCARD — GPS, Radios, Altimeter, Ball, Clock, Attitude, Rate-of-turn, DG.",
+      "Just an attitude indicator and a heading indicator.",
+      "Oxygen, a portable battery, and a strobe light."
+    ],
+    tip: "<b>Night = ATOMATOFLAMES + FLAPS.</b> Spare fuses, Landing light (for hire), Anti-collision, Position, Source of power."
+  },
+  { id: 52, topic: "Equipment", page: 30,
+    q: "When is a transponder with Mode C required for VFR?",
+    correct: "Class A, B, C; above the lateral limits of B/C up to 10,000 ft MSL; within 30 NM of a Class B primary airport (Mode C veil); above 10,000 ft MSL (except below 2,500 AGL).",
+    distractors: [
+      "Only when flying in Class A airspace or above FL180.",
+      "Only when flying at night, regardless of airspace.",
+      "Only when flying within 5 NM of any tower."
+    ],
+    tip: "<b>Mode C: A/B/C, 10K, & the 30-NM Bravo veil.</b>"
+  },
+  { id: 53, topic: "Equipment", page: 31,
+    q: "When is ADS-B Out required?",
+    correct: "Same airspace as Mode C — Class A/B/C, above B/C up to 10,000 MSL, the 30-NM Mode C veil, above 10,000 MSL (except <2,500 AGL), and Class E over the Gulf of Mexico ≥3,000 MSL within 12 NM of US coast.",
+    distractors: [
+      "Only when operating IFR above 18,000 ft MSL.",
+      "Only at airports with a control tower.",
+      "Only at night and in instrument meteorological conditions."
+    ],
+    tip: "ADS-B Out airspace = Mode C airspace + Gulf of Mexico shelf. If Mode C is required, ADS-B Out is too."
+  },
+  { id: 70, topic: "Equipment", page: 32,
+    q: "When are safety belts required to be worn by all occupants?",
+    correct: "During taxi, takeoff, and landing. Shoulder harnesses must be worn for takeoff and landing if installed.",
+    distractors: [
+      "Only during takeoff and landing — not taxi.",
+      "Only when the seatbelt sign is illuminated by the pilot.",
+      "At all times when the engine is running."
+    ],
+    tip: "<b>TTL = Taxi, Takeoff, Landing.</b> Belts on. Shoulders for T/O and landing if installed."
+  },
+  { id: 80, topic: "Airworthiness", page: 33,
+    q: "What are airworthiness directives (ADs), and why are they issued?",
+    correct: "Legally enforceable rules issued by the FAA under 14 CFR Part 39 to correct an unsafe condition in an aircraft, engine, propeller, or appliance. Compliance is mandatory.",
+    distractors: [
+      "Optional safety bulletins from the manufacturer.",
+      "Service letters from the engine maker for performance upgrades.",
+      "Voluntary recall notices that may be deferred to the next annual."
+    ],
+    tip: "<b>ADs = mandatory recalls for aircraft.</b> Issued by FAA under Part 39. Skip one and you're not airworthy."
+  },
+
+  // ======= WEATHER =======
+  { id: 151, topic: "Weather", page: 42,
+    q: "Where can you get weather information in flight?",
+    correct: "FSS (122.2 / 255.4), HIWAS where available, ATIS, ATC, ASOS/AWOS broadcasts, and EFB datalink (FIS-B via ADS-B In, SiriusXM).",
+    distractors: [
+      "Only by calling 1-800-WX-BRIEF on a cell phone.",
+      "Only from the company dispatcher via radio.",
+      "Only at the destination airport's tower frequency."
+    ],
+    tip: "In the air: <b>FSS, ATIS, ATC, ASOS/AWOS, ADS-B FIS-B.</b>"
+  },
+  { id: 152, topic: "Weather", page: 42,
+    q: "What is a SIGMET?",
+    correct: "Significant Meteorological Information — issued for severe weather hazardous to ALL aircraft (severe icing, severe/extreme turbulence or CAT, dust/sand/volcanic ash <3 SM vis). Valid 4 hours.",
+    distractors: [
+      "A pilot report of moderate turbulence valid for 1 hour.",
+      "A general weather forecast valid for 24 hours.",
+      "A surface observation valid for the next hour."
+    ],
+    tip: "<b>SIGMET = bad for everybody.</b> Severe icing, severe turb/CAT, dust/sand/ash. Valid 4 hours."
+  },
+  { id: 153, topic: "Weather", page: 42,
+    q: "What is a Convective SIGMET?",
+    correct: "Issued for hazardous convective weather: severe surface wind ≥50 kt, hail ≥3/4 inch, tornadoes, embedded thunderstorms, or area of TS ≥40% coverage. Valid 2 hours, issued 55 past the hour.",
+    distractors: [
+      "A general thunderstorm forecast valid for 12 hours.",
+      "A METAR remark indicating overhead lightning.",
+      "A pilot report of light precipitation in cruise."
+    ],
+    tip: "<b>Convective SIGMET = thunderstorms.</b> Implies severe turb, icing, low-level windshear. Valid 2 hours."
+  },
+  { id: 154, topic: "Weather", page: 42,
+    q: "What is an AIRMET, and what are its three types?",
+    correct: "Airman's Meteorological Information — for weather of operational interest to all aircraft (less severe than SIGMETs). Sierra (IFR/mtn obscuration), Tango (turbulence/winds ≥30 kt/LLWS), Zulu (icing/freezing level). Valid 6 hours.",
+    distractors: [
+      "Three types based on altitude: low, medium, high.",
+      "Three types: VFR, IFR, and special VFR advisories.",
+      "Three types: morning, afternoon, and evening forecasts."
+    ],
+    tip: "<b>S-T-Z:</b> Sierra=IFR/mountains, Tango=Turbulence, Zulu=Icing. Valid 6 hrs."
+  },
+  { id: 161, topic: "Weather", page: 43,
+    q: "What type of weather is associated with a warm front?",
+    correct: "Slowly rising warm air over cold air → widespread stratiform clouds, steady light-to-moderate rain or drizzle, low ceilings, poor visibility, smooth air, possible fog.",
+    distractors: [
+      "Towering cumulus, heavy rain, severe turbulence, and rapid pressure changes.",
+      "Clear skies, calm winds, and unlimited visibility.",
+      "High cirrus only, with strong gusty winds and no precipitation."
+    ],
+    tip: "<b>Warm front = SLOW + STRATUS.</b> Layered clouds, steady rain, smooth air, lousy visibility."
+  },
+  { id: 165, topic: "Weather", page: 44,
+    q: "What three conditions must exist for a thunderstorm to form?",
+    correct: "Sufficient moisture, an unstable lapse rate, and a lifting force.",
+    distractors: [
+      "High pressure, calm winds, and warm temperatures.",
+      "Cold air aloft, low humidity, and a temperature inversion.",
+      "Strong upper-level winds, snow on the ground, and clear skies."
+    ],
+    tip: "<b>3 ingredients: Moisture + Instability + Lift = MIL.</b> Remove any one and no storm."
+  },
+  { id: 166, topic: "Weather", page: 44,
+    q: "Why is a microburst hazardous to aircraft?",
+    correct: "Intense downdraft (up to 6,000 fpm) with 45-kt horizontal shear; on approach you get a headwind/perf gain, then violent downdraft, then tailwind/perf loss — right when low and slow.",
+    distractors: [
+      "It produces hail that damages the windshield.",
+      "It causes carburetor icing in clear conditions.",
+      "It blocks GPS signals during the descent."
+    ],
+    tip: "<b>Microburst trap:</b> headwind boost → downdraft → tailwind loss. Worst possible combo near the ground."
+  },
+  { id: 170, topic: "Weather", page: 44,
+    q: "What information is shown on a surface analysis chart?",
+    correct: "High/low pressure systems, fronts (cold/warm/stationary/occluded), isobars, temperature, dew point, wind, sky cover, and current weather at reporting stations.",
+    distractors: [
+      "Only winds-aloft data at 3,000 and 6,000 ft MSL.",
+      "Only forecast cloud tops and freezing levels.",
+      "Only NOTAMs and TFRs for the depicted area."
+    ],
+    tip: "Surface chart = Highs, Lows, Fronts, Isobars, station data. The 'big-picture map' of what's happening at the ground."
+  },
+  { id: 190, topic: "Weather", page: 45,
+    q: "What is an AWOS?",
+    correct: "Automated Weather Observing System — fully automated, continuous broadcast of wind, visibility, ceiling, temp/dewpoint, altimeter. Levels A, AV, 1, 2, 3, 3P/T.",
+    distractors: [
+      "A manned weather station that issues forecasts every 6 hours.",
+      "A satellite-based system that emails weather to pilots.",
+      "An air-traffic-control radar that detects precipitation."
+    ],
+    tip: "<b>AWOS = Automated, always on.</b> Higher number = more sensors. AWOS-3 ≈ ASOS in capability."
+  },
+
+  // ======= NAVIGATION =======
+  { id: 205, topic: "Navigation", page: 48,
+    q: "What is the FIRST step when diverting to a new destination?",
+    correct: "Turn toward the new destination immediately, then climb to a safe altitude and start estimating heading/distance/time/fuel.",
+    distractors: [
+      "Sit and recompute your full flight plan first, then turn.",
+      "File a new IFR flight plan with ATC before changing course.",
+      "Squawk 7700 and declare an emergency."
+    ],
+    tip: "<b>Turn first, then think.</b> Don't fix the math while flying away from your fix."
+  },
+  { id: 209, topic: "Navigation", page: 48,
+    q: "Which errors is a magnetic compass subject to?",
+    correct: "Variation, deviation, magnetic dip, oscillation, acceleration/deceleration errors (ANDS), and northerly/southerly turning errors (UNOS).",
+    distractors: [
+      "Only parallax and temperature error.",
+      "Only GPS interference and signal lag.",
+      "Only altitude error and engine vibration."
+    ],
+    tip: "<b>VDMONA</b> + ANDS + UNOS. Variation, Deviation, Magnetic dip, Oscillation, Northerly turn, Acceleration."
+  },
+  { id: 210, topic: "Navigation", page: 48,
+    q: "What is magnetic variation?",
+    correct: "The angular difference between true north and magnetic north — shown on charts as isogonic lines.",
+    distractors: [
+      "The change in compass reading caused by metal in the cockpit.",
+      "The compass needle tilting toward the Earth near the poles.",
+      "The compass lag during turns toward north."
+    ],
+    tip: "<b>'East is least, West is best'</b> — east variation subtract, west variation add (true → magnetic)."
+  },
+  { id: 211, topic: "Navigation", page: 48,
+    q: "What is magnetic dip?",
+    correct: "The tendency of the compass needle to point downward (toward Earth) as it nears the magnetic poles. Causes UNOS turning errors and ANDS acceleration errors.",
+    distractors: [
+      "The compass needle pointing toward true north instead of magnetic.",
+      "Compass interference caused by aircraft electrical equipment.",
+      "Oscillation of the compass card in turbulence."
+    ],
+    tip: "Dip = needle tilts toward the Earth near the poles. Root cause of UNOS and ANDS."
+  },
+  { id: 212, topic: "Navigation", page: 48,
+    q: "What is northerly and southerly turning error?",
+    correct: "In the Northern Hemisphere: turning through North the compass lags (UNDERSHOOT rollout); turning through South it leads (OVERSHOOT rollout). Caused by magnetic dip.",
+    distractors: [
+      "The compass freezes in turns and reads the same heading throughout.",
+      "The compass spins continuously when turning past 180°.",
+      "The compass reads opposite of true heading on south turns."
+    ],
+    tip: "<b>UNOS:</b> Undershoot North, Overshoot South. Northern Hemisphere only."
+  },
+  { id: 220, topic: "Airspace", page: 50,
+    q: "How is Class C airspace depicted on a sectional chart?",
+    correct: "Solid magenta lines, with each layer shown in magenta. Floor/ceiling shown as numbers separated by a line.",
+    distractors: [
+      "Solid blue lines.",
+      "Dashed magenta lines.",
+      "Dashed blue lines."
+    ],
+    tip: "<b>Class C = magenta SOLID</b>. Class B = solid blue. Class D = dashed blue. Class E surface = dashed magenta."
+  },
+  { id: 222, topic: "Airspace", page: 50,
+    q: "What does a dashed magenta line surrounding an airport indicate?",
+    correct: "Class E airspace that begins at the surface (Class E surface area).",
+    distractors: [
+      "Class C airspace from the surface to 4,000 ft AGL.",
+      "Class D airspace from the surface to 2,500 ft AGL.",
+      "A military operations area (MOA)."
+    ],
+    tip: "<b>Magenta DASHED = Class E to surface.</b> (Magenta SHADED = Class E starts at 700 AGL.)"
+  },
+  { id: 227, topic: "Airspace", page: 50,
+    q: "What is the maximum elevation figure (MEF) on a sectional?",
+    correct: "Highest elevation in each quadrant including terrain and obstructions, with a buffer added — shown in large/small bold blue numbers (thousands/hundreds of ft MSL).",
+    distractors: [
+      "The mean field elevation of the nearest airport.",
+      "The minimum enroute IFR altitude for that area.",
+      "The maximum altitude allowed for VFR flight in that quadrant."
+    ],
+    tip: "MEF = top of terrain + obstacles in that quadrant + buffer. Cross above MEF and you're guaranteed to clear everything."
+  },
+  { id: 228, topic: "Navigation", page: 50,
+    q: "What should you do if you become uncertain of your position?",
+    correct: "The 4 C's: Climb (better radio/radar/visual), Communicate (advise ATC), Confess (you're lost), Comply with instructions. Use GPS, VOR cross-radials, or ATC vectors.",
+    distractors: [
+      "Continue on your last heading and hope to recognize a landmark.",
+      "Squawk 7700 and immediately land in the nearest field.",
+      "Descend below 1,000 ft AGL to read road signs."
+    ],
+    tip: "<b>4 C's: Climb, Communicate, Confess, Comply.</b> Controllers want to help."
+  },
+
+  // ======= AIRSPACE =======
+  { id: 271, topic: "Airspace", page: 56,
+    q: "What are the minimum VFR cloud clearance and visibility requirements for Class B airspace?",
+    correct: "3 statute miles visibility and clear of clouds.",
+    distractors: [
+      "1 SM visibility and clear of clouds.",
+      "3 SM visibility, 500 below / 1,000 above / 2,000 horizontal.",
+      "5 SM visibility, 1,000 below / 1,000 above / 1 SM horizontal."
+    ],
+    tip: "<b>Class B = 3 SM, Clear of Clouds.</b> In Bravo you're talking to ATC, just need to see them."
+  },
+
+  // ======= NOTAMS / FLIGHT PLANNING =======
+  { id: 260, topic: "Flight Planning", page: 54,
+    q: "What is a NOTAM?",
+    correct: "Notice to Air Missions — time-critical aeronautical information not known far enough in advance for charts. Types include NOTAM-D (distant), FDC (regulatory), Pointer, Military, plus published.",
+    distractors: [
+      "A formal weather forecast issued every 6 hours.",
+      "A maintenance bulletin from the aircraft manufacturer.",
+      "A clearance issued by ATC for a specific route."
+    ],
+    tip: "<b>NOTAM = heads-up about something temporary.</b> Closed runway, broken VOR, TFR. Check before EVERY flight."
+  },
+  { id: 265, topic: "Flight Planning", page: 55,
+    q: "What is a NASA Aviation Safety Reporting System (ASRS) report?",
+    correct: "Voluntary, confidential safety report filed with NASA within 10 days. Provides immunity from civil penalty/suspension (once per 5 years) for inadvertent violations — not for accidents or willful acts.",
+    distractors: [
+      "A mandatory report filed with the FAA after every flight.",
+      "A required maintenance log entry filed by the mechanic.",
+      "A weather report submitted to the National Weather Service."
+    ],
+    tip: "<b>ASRS = get-out-of-jail-once.</b> File within 10 days. Inadvertent only — no immunity for crashes or willful acts."
+  },
+
+  // ======= PERFORMANCE =======
+  { id: 327, topic: "Performance", page: 62,
+    q: "How does increased weight affect aircraft performance?",
+    correct: "Longer takeoff roll, lower climb rate, lower cruise speed/range, higher stall speed, longer landing roll, reduced maneuverability, higher structural stress.",
+    distractors: [
+      "Shorter takeoff roll and higher climb rate.",
+      "No effect on stall speed but improved cruise.",
+      "Faster takeoff and slower stall speed."
+    ],
+    tip: "<b>Heavy = HOTTER, HIGHER, HARDER.</b> Longer rolls, slower climb, faster stall."
+  },
+  { id: 330, topic: "Performance", page: 62,
+    q: "What structural danger results from overloading the airplane?",
+    correct: "Higher load factor on the structure during normal maneuvers, possibly exceeding the design limit load. The aircraft also stalls at higher speeds.",
+    distractors: [
+      "Carburetor icing during cruise.",
+      "Excessive fuel consumption only.",
+      "Reduced battery life and avionics failure."
+    ],
+    tip: "Overweight = structure carries more G's than designed. Also stalls faster — bad combo in turns."
+  },
+  { id: 335, topic: "Performance", page: 62,
+    q: "Why might you choose a runway longer than the POH/AFM indicates is needed?",
+    correct: "POH numbers assume new aircraft, perfect technique, calm wind, smooth dry runway, no wear. Real-world margins demand more.",
+    distractors: [
+      "POH numbers are intentionally inflated by the manufacturer.",
+      "FAA regulations require doubling all POH distances.",
+      "Longer runways have less wear on the tires."
+    ],
+    tip: "<b>POH numbers are best case</b> — built by test pilots in new planes. Add 50% for the real world."
+  },
+  { id: 338, topic: "Performance", page: 62,
+    q: "What are the leading causes of GA in-flight accidents?",
+    correct: "Loss of control in flight (LOC-I, especially stall/spin in pattern), CFIT, fuel mismanagement, and weather-related (VFR into IMC).",
+    distractors: [
+      "Engine failure due to manufacturing defects.",
+      "Mid-air collisions in controlled airspace.",
+      "Bird strikes during cruise flight."
+    ],
+    tip: "<b>The Big 4 GA killers:</b> LOC-I, CFIT, fuel, VFR-into-IMC. All preventable with discipline."
+  },
+
+  // ======= SYSTEMS =======
+  { id: 393, topic: "Systems", page: 70,
+    q: "What is fuel injection?",
+    correct: "A system that injects fuel directly into each cylinder's intake port (or directly into the cylinder), bypassing a carburetor. Uses an engine-driven fuel pump and a fuel control unit/manifold/distributor.",
+    distractors: [
+      "A backup fuel system used only during engine failure.",
+      "A type of fuel additive that prevents icing.",
+      "A high-pressure pump that boosts fuel tank pressure."
+    ],
+    tip: "Fuel injection = fuel goes straight to each cylinder. No carburetor, no carb ice."
+  },
+  { id: 394, topic: "Systems", page: 70,
+    q: "What is the advantage of fuel injection?",
+    correct: "No carburetor icing, more even fuel distribution to each cylinder, more precise mixture control, better fuel economy, faster throttle response.",
+    distractors: [
+      "It eliminates the need for engine oil.",
+      "It allows the engine to run on jet fuel.",
+      "It removes the need for spark plugs."
+    ],
+    tip: "FI advantages: <b>no carb ice + better mixture + better economy + better throttle response.</b>"
+  },
+  { id: 395, topic: "Systems", page: 70,
+    q: "What is the disadvantage of fuel injection?",
+    correct: "Susceptible to vapor lock (especially hot starts), more difficult hot-start procedure, and impurities can clog injectors more easily.",
+    distractors: [
+      "Requires a special FAA certification to operate.",
+      "Cannot be used in turbocharged engines.",
+      "Greatly increases fuel burn at all power settings."
+    ],
+    tip: "FI downsides: <b>vapor lock, hard hot starts, clog-prone injectors.</b>"
+  },
+  { id: 396, topic: "Systems", page: 70,
+    q: "How can you monitor the oil system in flight?",
+    correct: "Oil pressure gauge (must stay in green) and oil temperature gauge. Both should be checked frequently.",
+    distractors: [
+      "By listening for a knocking sound from the engine.",
+      "By looking for an oil-low warning light on the panel.",
+      "By checking the dipstick during flight."
+    ],
+    tip: "<b>Two gauges: pressure + temperature.</b> Pressure drops + temp rises = LAND NOW."
+  },
+  { id: 397, topic: "Systems", page: 70,
+    q: "How can you tell if your oil level is low in flight?",
+    correct: "Generally you can't directly — there's no 'low oil' light. Indirect signs: rising oil temperature combined with falling oil pressure indicates low oil.",
+    distractors: [
+      "A red 'low oil' warning light on the panel.",
+      "An audible warning horn from the engine.",
+      "A noticeable smell of burning oil in the cabin."
+    ],
+    tip: "No dipstick in the cockpit. <b>Rising temp + falling pressure</b> = your warning. Check on the ground!"
+  },
+  { id: 400, topic: "Systems", page: 70,
+    q: "What does the battery do during normal aircraft operation?",
+    correct: "Provides power to start the engine and acts as a backup/buffer for the electrical system. The alternator/generator carries the load during flight.",
+    distractors: [
+      "Provides all electrical power throughout the flight.",
+      "Powers only the navigation lights at night.",
+      "Stores fuel for emergency use."
+    ],
+    tip: "Battery starts the engine and is a backup. Alternator/generator does the real work in flight."
+  },
+  { id: 406, topic: "Systems", page: 70,
+    q: "What happens if a generator or alternator fails?",
+    correct: "The battery becomes the sole source of electrical power. Shed non-essential electrical loads to extend battery life and plan to land at the nearest suitable airport.",
+    distractors: [
+      "The engine immediately stops running.",
+      "The aircraft loses all flight controls.",
+      "The mechanical instruments stop working."
+    ],
+    tip: "Alt fail = battery only. <b>Shed load, land soon.</b> Battery typically lasts 30 min to ~1 hr."
+  },
+  { id: 417, topic: "Systems", page: 71,
+    q: "What is GPS?",
+    correct: "Global Positioning System — a satellite-based navigation system maintained by the US Department of Defense, using ~31 satellites to provide 3D position and time.",
+    distractors: [
+      "A ground-based VHF navigation system.",
+      "A weather-radar overlay used in flight.",
+      "An ATC datalink for clearances and traffic."
+    ],
+    tip: "<b>GPS = 31 sats, USDoD-run, 3D + time.</b> Needs at least 4 sats in view."
+  },
+  { id: 418, topic: "Systems", page: 71,
+    q: "How does GPS navigation work?",
+    correct: "The receiver measures the time it takes signals to arrive from at least 4 satellites and triangulates 3D position. WAAS adds correction signals for tighter accuracy.",
+    distractors: [
+      "It receives radio bearings from VOR ground stations.",
+      "It uses inertial sensors only — no satellites.",
+      "It triangulates from cell-phone towers."
+    ],
+    tip: "<b>Time-of-flight from 4+ sats = 3D position.</b> WAAS adds correction signals from ground stations."
+  },
+  { id: 421, topic: "Systems", page: 72,
+    q: "Which flight instruments are part of the pitot-static system?",
+    correct: "Airspeed indicator (uses both pitot and static), altimeter (static only), vertical speed indicator (static only).",
+    distractors: [
+      "Attitude indicator, heading indicator, turn coordinator.",
+      "Tachometer, manifold pressure gauge, fuel flow.",
+      "Magnetic compass, GPS, ADF."
+    ],
+    tip: "<b>Pitot-static trio: ASI, ALT, VSI.</b> Only ASI uses pitot; all three use static."
+  },
+  { id: 425, topic: "Systems", page: 72,
+    q: "What will the airspeed indicator read if the static port becomes blocked?",
+    correct: "Reads correctly at the altitude where the blockage occurred, but reads LOW in a climb and HIGH in a descent.",
+    distractors: [
+      "Reads zero immediately at any altitude.",
+      "Reads HIGH in a climb and LOW in a descent.",
+      "Reads correct values throughout the flight."
+    ],
+    tip: "Static blocked: ASI reads <b>LOW in climb, HIGH in descent.</b> Open the alternate static source!"
+  },
+  { id: 427, topic: "Systems", page: 72,
+    q: "What is the airspeed indicator?",
+    correct: "A differential pressure gauge that measures the difference between ram (pitot) and static pressure to display indicated airspeed. Color-coded arcs (white/green/yellow/red).",
+    distractors: [
+      "A gyroscopic instrument that measures rate of turn.",
+      "A magnetic instrument that measures heading.",
+      "An electrical instrument that measures groundspeed via GPS."
+    ],
+    tip: "ASI = pitot − static. Color arcs: <b>White flap, Green normal, Yellow caution, Red NEVER.</b>"
+  },
+  { id: 437, topic: "Systems", page: 72,
+    q: "How does the airspeed indicator work?",
+    correct: "Ram air enters the pitot tube and pushes against a sealed diaphragm. The case is vented to the static port. The diaphragm flexes by the pressure difference, which mechanical linkage converts to an airspeed reading.",
+    distractors: [
+      "It measures rotational speed of the propeller and converts it to knots.",
+      "It uses GPS data to display airspeed in real time.",
+      "It detects radio-altimeter pulses to derive speed."
+    ],
+    tip: "Diaphragm in a sealed can. Pitot pressure inside, static outside. Difference = airspeed."
+  },
+  { id: 440, topic: "Systems", page: 72,
+    q: "Which instruments are gyroscopic?",
+    correct: "Attitude indicator (AI), heading indicator (HI/DG), and turn coordinator (TC). AI and HI typically vacuum-driven; TC is electric.",
+    distractors: [
+      "Airspeed indicator, altimeter, vertical speed indicator.",
+      "Tachometer, manifold pressure, oil pressure.",
+      "Magnetic compass, GPS, transponder."
+    ],
+    tip: "<b>3 gyros: AI, HI, TC.</b> AI/HI = vacuum, TC = electric. Vacuum failure leaves you the TC and the wet compass."
+  },
+  { id: 442, topic: "Systems", page: 72,
+    q: "How does cabin heat work in your airplane?",
+    correct: "Outside air is ducted around the hot exhaust manifold (a 'shroud' or muff), then routed into the cabin. A heat valve in the cockpit controls the airflow.",
+    distractors: [
+      "An electric heater plate warms cabin air via the battery.",
+      "Bleed air is taken from the turbocharger compressor.",
+      "Hot engine coolant is circulated through cabin radiators."
+    ],
+    tip: "Cabin heat = ambient air warmed by the exhaust shroud. Simple and effective — but see the next question."
+  },
+  { id: 443, topic: "Systems", page: 72,
+    q: "What is the risk of using cabin heat?",
+    correct: "If the exhaust shroud or manifold has a crack or hole, exhaust gases — including odorless, colorless carbon monoxide — can leak into the cabin. CO poisoning is the danger.",
+    distractors: [
+      "It can overheat the engine and cause power loss.",
+      "It drains the battery and can stop the alternator.",
+      "It increases fuel burn by up to 25%."
+    ],
+    tip: "<b>Cabin heat risk = CO poisoning.</b> Carry a CO detector!"
+  },
+  { id: 444, topic: "Systems", page: 72,
+    q: "What is the difference between deicing and anti-icing?",
+    correct: "Anti-icing PREVENTS ice from forming (heated pitot, alcohol on prop, heated leading edges). Deicing REMOVES ice already formed (pneumatic boots).",
+    distractors: [
+      "Deicing prevents ice; anti-icing removes ice.",
+      "They are two names for the same system.",
+      "Deicing is used in flight; anti-icing is only used on the ground."
+    ],
+    tip: "<b>Anti-icing = PREVENT (before).</b> <b>Deicing = REMOVE (after).</b> Boots = de, heat = anti."
+  },
+  { id: 445, topic: "Systems", page: 74,
+    q: "What deicing/anti-icing equipment is typical on a light GA trainer?",
+    correct: "Most have only a heated pitot tube and possibly an alternate static source. Few have prop alcohol or pneumatic boots.",
+    distractors: [
+      "Full pneumatic deice boots and heated wings.",
+      "TKS weeping wing system as standard equipment.",
+      "Heated propeller, heated windscreen, and engine-air bleed deice."
+    ],
+    tip: "Most trainers: <b>heated pitot only.</b> If you see ice forming, leave the conditions, don't fight them."
+  },
+  { id: 446, topic: "Systems", page: 74,
+    q: "How does carburetor heat work?",
+    correct: "Pulls warm air from a shroud around the exhaust manifold and routes it through the carburetor instead of the normal cold intake. Melts ice in the venturi.",
+    distractors: [
+      "An electric heating element warms the carburetor body.",
+      "Hot engine oil is circulated around the throttle body.",
+      "Bleed air from the turbocharger heats the intake."
+    ],
+    tip: "Carb heat = warm air through the carb to melt ice. RPM drops then recovers if ice was present."
+  },
+
+  // ======= AEROMEDICAL =======
+  { id: 454, topic: "Aeromedical", page: 74,
+    q: "What is hypoxia, and what are the four types?",
+    correct: "Oxygen deficiency in the body. Hypoxic (low O2 — high altitude), Hypemic (blood can't carry O2 — CO poisoning), Stagnant (poor blood flow — G's, cold), Histotoxic (cells can't use O2 — alcohol, drugs).",
+    distractors: [
+      "Buildup of CO2 in the lungs caused by hyperventilation.",
+      "Pressure imbalance in the inner ear causing vertigo.",
+      "Loss of cabin pressure above 25,000 ft only."
+    ],
+    tip: "<b>4 H's: Hypoxic, Hypemic, Stagnant, Histotoxic.</b> Or 'High, Hemoglobin, Heart, Hooch.'"
+  },
+  { id: 464, topic: "Aeromedical", page: 74,
+    q: "What is spatial disorientation?",
+    correct: "Inability to correctly interpret aircraft attitude, position, or motion in relation to the Earth — caused by conflicting signals between vision, vestibular (inner ear), and proprioception, especially in IMC or at night.",
+    distractors: [
+      "Inability to read sectional charts due to fatigue.",
+      "Loss of GPS reception over remote areas.",
+      "Confusion between magnetic and true headings."
+    ],
+    tip: "<b>Spatial D = inner ear lies to you</b> when you can't see the horizon. Trust the instruments, not your butt."
+  },
+  { id: 480, topic: "Aeromedical", page: 76,
+    q: "Which of these are common symptoms of hypoxia?",
+    correct: "Euphoria, headache, dizziness, fatigue, tingling, numbness, cyanosis (blue lips/nails), tunnel vision, slowed reaction, impaired judgment, eventual unconsciousness.",
+    distractors: [
+      "Sneezing, runny nose, and itchy eyes.",
+      "Sharp chest pain and shortness of breath only.",
+      "Extreme thirst and abdominal cramps only."
+    ],
+    tip: "<b>HEADACHES:</b> Headache, Euphoria, Apathy, Dizziness, Air hunger, Cyanosis, Hot/cold flashes, Eyesight blurry, Sleepiness."
+  },
+  { id: 481, topic: "Aeromedical", page: 76,
+    q: "How can fatigue be remedied?",
+    correct: "Adequate rest (8 hours sleep), proper nutrition/hydration, regular exercise, and not flying when fatigued. Use the IMSAFE checklist.",
+    distractors: [
+      "Drinking caffeine continuously throughout the flight.",
+      "Taking over-the-counter sleep aids before takeoff.",
+      "Flying only after consuming a heavy meal."
+    ],
+    tip: "<b>IMSAFE</b> before every flight: Illness, Medication, Stress, Alcohol, Fatigue, Eating/Emotion."
+  },
+
+  // ======= ADM / HAZARDOUS ATTITUDES =======
+  { id: 491, topic: "ADM", page: 78,
+    q: "What is the antidote for the 'Macho' hazardous attitude?",
+    correct: "'Taking chances is foolish.'",
+    distractors: [
+      "'Follow the rules. They're usually right.'",
+      "'Not so fast. Think first.'",
+      "'It could happen to me.'"
+    ],
+    tip: "Each hazardous attitude has a one-line antidote. Macho → 'Taking chances is foolish.'"
+  },
+  { id: 493, topic: "ADM", page: 78,
+    q: "What are the 5 hazardous attitudes that can affect a pilot?",
+    correct: "Anti-authority, Impulsivity, Invulnerability, Macho, Resignation.",
+    distractors: [
+      "Pride, Greed, Envy, Lust, Sloth.",
+      "Fear, Anger, Sadness, Surprise, Disgust.",
+      "Stress, Fatigue, Hunger, Illness, Boredom."
+    ],
+    tip: "<b>'A I I M R'</b> — Anti-authority, Impulsivity, Invulnerability, Macho, Resignation. 'AIM Right.'"
+  }
+];
+
+/* ---------- SPACED REPETITION ENGINE ---------- */
+const STORAGE_KEY = "jorgePilotQuizState_v2";
+
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) return JSON.parse(s);
+  } catch (e) {}
+  return defaultState();
+}
+function defaultState() {
+  return {
+    cards: {},
+    sessionCorrect: 0,
+    sessionWrong: 0,
+    mode: "all"
+  };
+}
+function saveState(state) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function ensureCard(state, id) {
+  if (!state.cards[id]) {
+    state.cards[id] = { box: 1, seen: 0, correct: 0, wrong: 0, lastSeen: 0 };
+  }
+  return state.cards[id];
+}
+
+function pickNext(state) {
+  const pool = QUESTIONS.slice();
+  let candidates;
+  if (state.mode === "review") {
+    candidates = pool.filter(q => {
+      const c = state.cards[q.id];
+      return c && c.box <= 2 && c.wrong > 0;
+    });
+    if (candidates.length === 0) candidates = pool;
+  } else {
+    candidates = pool;
+  }
+  const weighted = [];
+  for (const q of candidates) {
+    const c = state.cards[q.id];
+    const box = c ? c.box : 1;
+    let weight = 6 - box;
+    if (!c || c.seen === 0) weight = 6;
+    if (state._lastId === q.id) weight = Math.max(1, Math.floor(weight / 3));
+    for (let i = 0; i < weight; i++) weighted.push(q);
+  }
+  const pick = weighted[Math.floor(Math.random() * weighted.length)];
+  state._lastId = pick.id;
+  return pick;
+}
+
+function recordAnswer(state, id, gotIt) {
+  const c = ensureCard(state, id);
+  c.seen++;
+  c.lastSeen = Date.now();
+  if (gotIt) {
+    c.correct++;
+    c.box = Math.min(5, c.box + 1);
+    state.sessionCorrect++;
+  } else {
+    c.wrong++;
+    c.box = 1;
+    state.sessionWrong++;
+  }
+  saveState(state);
+}
+
+function masteryStats(state) {
+  let mastered = 0, learning = 0, unseen = 0;
+  for (const q of QUESTIONS) {
+    const c = state.cards[q.id];
+    if (!c || c.seen === 0) unseen++;
+    else if (c.box >= 4) mastered++;
+    else learning++;
+  }
+  return { mastered, learning, unseen, total: QUESTIONS.length };
+}
+
+/* ---------- UI ---------- */
+const app = document.getElementById("app");
+let state = loadState();
+let current = null;
+let shuffledOptions = [];     // [{text, isCorrect}]
+let answered = false;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildOptions(q) {
+  const opts = [{ text: q.correct, isCorrect: true }];
+  for (const d of q.distractors) opts.push({ text: d, isCorrect: false });
+  return shuffle(opts);
+}
+
+function render() {
+  const stats = masteryStats(state);
+  const reviewCount = QUESTIONS.filter(q => {
+    const c = state.cards[q.id];
+    return c && c.box <= 2 && c.wrong > 0;
+  }).length;
+
+  if (!current) {
+    current = pickNext(state);
+    shuffledOptions = buildOptions(current);
+    answered = false;
+  }
+
+  app.innerHTML = `
+    <header>
+      <h1>✈ Jorge's Oral Quiz</h1>
+      <div class="stats">
+        <b>${stats.mastered}</b>/${stats.total} mastered
+        ${reviewCount > 0 ? `· <b style="color:var(--bad)">${reviewCount}</b> review` : ""}
+      </div>
+    </header>
+
+    <div class="progress"><span style="width:${(stats.mastered/stats.total*100).toFixed(1)}%"></span></div>
+
+    <div class="mode-toggle">
+      <button class="${state.mode==='all' ? 'active' : ''}" id="mode-all">All Questions</button>
+      <button class="${state.mode==='review' ? 'active' : ''}" id="mode-review">Review Wrong (${reviewCount})</button>
+    </div>
+
+    <div class="card">
+      <div class="qmeta">
+        <span class="pill">${current.topic}</span>
+        <span class="pill">p. ${current.page}</span>
+        <span class="pill">Q${current.id}</span>
+      </div>
+      <div class="question">${current.q}</div>
+      <div class="options" id="options">
+        ${shuffledOptions.map((o, i) => `
+          <button class="opt" data-idx="${i}">
+            <span class="letter">${String.fromCharCode(65 + i)}.</span>
+            <span>${o.text}</span>
+          </button>
+        `).join("")}
+      </div>
+      <div id="feedback"></div>
+    </div>
+
+    <div class="footer">
+      Session: ✓ ${state.sessionCorrect} · ✗ ${state.sessionWrong}<br/>
+      Tap an answer · wrong answers come back more often<br/>
+      <button class="reset" id="reset">Reset progress</button>
+    </div>
+  `;
+
+  document.getElementById("mode-all").onclick = () => { state.mode = "all"; saveState(state); current = null; render(); };
+  document.getElementById("mode-review").onclick = () => { state.mode = "review"; saveState(state); current = null; render(); };
+  document.getElementById("reset").onclick = () => {
+    if (confirm("Reset all progress? This cannot be undone.")) {
+      state = defaultState();
+      saveState(state);
+      current = null;
+      render();
+    }
+  };
+
+  document.querySelectorAll(".opt").forEach(btn => {
+    btn.onclick = () => onAnswer(parseInt(btn.dataset.idx, 10));
+  });
+}
+
+function onAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const picked = shuffledOptions[idx];
+  const gotIt = picked.isCorrect;
+
+  // Mark up the buttons
+  document.querySelectorAll(".opt").forEach((btn, i) => {
+    btn.classList.add("disabled");
+    if (shuffledOptions[i].isCorrect) btn.classList.add("correct");
+    else if (i === idx) btn.classList.add("wrong");
+    btn.onclick = null;
+  });
+
+  recordAnswer(state, current.id, gotIt);
+
+  const fb = document.getElementById("feedback");
+  if (gotIt) {
+    fb.innerHTML = `
+      <div class="feedback correct-msg"><b>✓ Correct!</b></div>
+      <button class="next-btn" id="next">Next question →</button>
+    `;
+  } else {
+    fb.innerHTML = `
+      <div class="feedback tip"><b>💡 Memory tip:</b> ${current.tip}</div>
+      <button class="next-btn" id="next">Next question →</button>
+    `;
+  }
+  document.getElementById("next").onclick = () => { current = null; render(); };
+}
+
+render();
+</script>
+</body>
+</html>
